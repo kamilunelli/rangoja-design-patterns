@@ -1,0 +1,10 @@
+# Claude Code
+.claude/
+
+# Saída de compilação
+out/
+*.class
+
+# Sistema operacional
+Thumbs.db
+.DS_Store
