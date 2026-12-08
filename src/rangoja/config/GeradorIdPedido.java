@@ -16,6 +16,6 @@ public final class GeradorIdPedido {
     }
 
     public String proximoId() {
-        return String.format("PED-06d", proximo.getAndIncrement());
+        return String.format("PED-%06d", proximo.getAndIncrement());
     }
 }
