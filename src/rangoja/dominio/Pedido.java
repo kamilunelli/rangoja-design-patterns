@@ -8,19 +8,37 @@ import java.util.List;
 /**
  * Um pedido feito por um cliente, com um ou mais itens (RF02).
  *
- * <p>Versão básica: guarda os itens e calcula o subtotal. Taxas por canal
- * (Factory Method — RF04) e pagamento (Abstract Factory — RF05) entram depois.</p>
+ * <p>Guarda o canal de origem, se tem entrega e a taxa de atendimento —
+ * dados definidos pelo criador de cada canal (Factory Method — RF04).</p>
  */
 public class Pedido {
     private final String id;
+    private final String canal;
+    private final boolean temEntrega;
+    private final BigDecimal taxaAtendimento;
     private final List<ItemCardapio> itens = new ArrayList<>();
 
-    public Pedido(String id) {
+    public Pedido(String id, String canal, boolean temEntrega, BigDecimal taxaAtendimento) {
         this.id = id;
+        this.canal = canal;
+        this.temEntrega = temEntrega;
+        this.taxaAtendimento = taxaAtendimento;
     }
 
     public String getId() {
         return id;
+    }
+
+    public String getCanal() {
+        return canal;
+    }
+
+    public boolean temEntrega() {
+        return temEntrega;
+    }
+
+    public BigDecimal getTaxaAtendimento() {
+        return taxaAtendimento;
     }
 
     public void adicionarItem(ItemCardapio item) {

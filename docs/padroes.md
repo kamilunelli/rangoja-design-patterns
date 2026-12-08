@@ -7,35 +7,144 @@ caminho no código), um diagrama de classes e a alternativa que foi descartada.
 
 ## Singleton (RF03)
 
-**Problema.** <!-- preencher: por que precisamos de uma única configuração global
-e de um único gerador de IDs. -->
+**Problema.** A taxa de serviço e o raio máximo de entrega são configurações
+**globais**: valem para a aplicação inteira e precisam ser as mesmas em qualquer
+ponto do programa. Além disso, o gerador de IDs de pedido (`PED-000001`,
+`PED-000002`...) precisa de um **único** contador — se existissem vários, os IDs
+se repetiriam. O Singleton garante que existe **exatamente uma** instância de cada
+um desses objetos, acessível de qualquer lugar.
 
 **Classes participantes.**
-- <!-- ex.: `src/rangoja/config/Configuracao.java` -->
+- `src/rangoja/config/Configuracao.java` — interface que expõe as configurações
+  (`taxaServicoPercentual()`, `raioMaximoEntregaKm()`).
+- `src/rangoja/config/ConfiguracaoPlataforma.java` — o Singleton que implementa
+  `Configuracao` (guarda os valores globais).
+- `src/rangoja/config/GeradorIdPedido.java` — o Singleton que gera IDs sequenciais
+  usando `AtomicLong`.
+- `src/rangoja/dominio/CalculadoraTaxaServico.java` — **cliente** que recebe a
+  `Configuracao` pelo construtor (não chama `getInstance()` por dentro).
+
+Implementação: **Singleton clássico e seguro para threads** — construtor privado,
+campo `private static final` com **inicialização ansiosa** (a única instância é
+criada quando a classe é carregada, o que já é thread-safe) e método `getInstance()`.
+O gerador usa `AtomicLong` porque o Singleton garante **um único objeto**, mas não
+garante que o incremento do contador seja atômico sob concorrência — o `AtomicLong`
+resolve isso.
 
 **Diagrama.**
-<!-- PlantUML, Mermaid ou imagem -->
+
+```mermaid
+classDiagram
+    class Configuracao {
+        <<interface>>
+        +taxaServicoPercentual() BigDecimal
+        +raioMaximoEntregaKm() double
+    }
+    class ConfiguracaoPlataforma {
+        -INSTANCIA$ ConfiguracaoPlataforma
+        -ConfiguracaoPlataforma()
+        +getInstance()$ ConfiguracaoPlataforma
+    }
+    class GeradorIdPedido {
+        -INSTANCIA$ GeradorIdPedido
+        -proximo AtomicLong
+        -GeradorIdPedido()
+        +getInstance()$ GeradorIdPedido
+        +proximoId() String
+    }
+    class CalculadoraTaxaServico {
+        -config Configuracao
+        +CalculadoraTaxaServico(Configuracao)
+        +calcular(BigDecimal) BigDecimal
+    }
+    Configuracao <|.. ConfiguracaoPlataforma
+    CalculadoraTaxaServico --> Configuracao : usa
+```
 
 **Riscos do Singleton e como evitamos a dependência escondida.**
-<!-- Discutir estado global e dependência escondida. Explicar que o Singleton
-implementa uma interface e que as classes recebem a configuração pelo construtor,
-em vez de chamar getInstance() lá dentro. -->
+O Singleton tem dois riscos conhecidos:
+1. **Estado global** — como qualquer parte do código pode acessá-lo, fica difícil
+   rastrear quem lê ou altera a configuração, e difícil testar isoladamente.
+2. **Dependência escondida** — se uma classe chama `getInstance()` lá dentro dos
+   seus métodos, quem olha a assinatura dela **não percebe** que ela depende da
+   configuração; a dependência fica "escondida".
 
-**Alternativa descartada.** <!-- preencher -->
+**Como o grupo evitou a dependência escondida:** o Singleton implementa a interface
+`Configuracao`, e a `CalculadoraTaxaServico` **recebe a configuração pelo construtor**
+(`new CalculadoraTaxaServico(config)`) em vez de chamar `ConfiguracaoPlataforma.getInstance()`
+por dentro. Assim a dependência fica **explícita** (aparece na assinatura) e a classe
+fica **testável** — em um teste, dá para passar uma `Configuracao` falsa, sem depender
+do Singleton real.
+
+**Alternativa descartada.** Os idiomas **enum singleton** e **holder** (citados nos
+slides) seriam mais modernos, mas foram descartados porque o enunciado pede
+explicitamente o Singleton **clássico** (construtor privado + campo `static` +
+`getInstance()`). Também consideramos **não usar Singleton** e passar a configuração
+e o gerador manualmente por toda a aplicação — descartado porque seria repetitivo e,
+no caso do gerador de IDs, não garantiria um único contador.
 
 ---
 
 ## Factory Method (RF04)
 
-**Problema.** <!-- preencher -->
+**Problema.** Um pedido pode ser criado por **canais diferentes** — aplicativo,
+balcão e telefone — e cada canal tem regra própria: o **balcão não tem entrega** e
+o **telefone cobra taxa de atendimento**. Queríamos criar o pedido adequado a cada
+canal **sem espalhar `if/else` ou `switch`** pelo código e de um jeito que permitisse
+**adicionar um canal novo sem alterar** o código existente.
 
 **Classes participantes.**
-- <!-- ex.: `src/rangoja/canal/CriadorPedido.java` e subclasses -->
+- `src/rangoja/dominio/Pedido.java` — o **produto** criado (guarda canal, se tem
+  entrega e a taxa de atendimento).
+- `src/rangoja/canal/CriadorPedido.java` — o **criador abstrato**, com o método
+  fábrica `criarPedido(String id)`.
+- `src/rangoja/canal/CriadorPedidoApp.java` — criador concreto (entrega sim, taxa 0).
+- `src/rangoja/canal/CriadorPedidoBalcao.java` — criador concreto (sem entrega, taxa 0).
+- `src/rangoja/canal/CriadorPedidoTelefone.java` — criador concreto (entrega sim,
+  taxa de atendimento R$ 3,00).
+
+A escolha do criador concreto fica em **um só lugar** (no `Main`). Cada subclasse dá
+a sua própria versão do método fábrica — é o **polimorfismo** que substitui o `if/else`.
+Canal novo no futuro = **uma subclasse nova**, sem tocar no que já existe.
 
 **Diagrama.**
-<!-- preencher -->
 
-**Alternativa descartada.** <!-- preencher -->
+```mermaid
+classDiagram
+    class CriadorPedido {
+        <<abstract>>
+        +criarPedido(String id)* Pedido
+    }
+    class CriadorPedidoApp {
+        +criarPedido(String id) Pedido
+    }
+    class CriadorPedidoBalcao {
+        +criarPedido(String id) Pedido
+    }
+    class CriadorPedidoTelefone {
+        -TAXA_ATENDIMENTO$ BigDecimal
+        +criarPedido(String id) Pedido
+    }
+    class Pedido {
+        -id String
+        -canal String
+        -temEntrega boolean
+        -taxaAtendimento BigDecimal
+        +calcularSubtotal() BigDecimal
+    }
+    CriadorPedido <|-- CriadorPedidoApp
+    CriadorPedido <|-- CriadorPedidoBalcao
+    CriadorPedido <|-- CriadorPedidoTelefone
+    CriadorPedido ..> Pedido : cria
+```
+
+**Alternativa descartada.** Um **método único com `if/else` (ou `switch`)** sobre o
+tipo de canal — algo como `criarPedido(String canal) { if (canal == "APP") ... else
+if (canal == "BALCAO") ... }`. Foi descartada por dois motivos: (1) o enunciado proíbe
+`if/else`/`switch` extensos para escolher comportamento onde um padrão se aplica; e
+(2) cada canal novo exigiria **alterar** esse método central, violando o princípio de
+manter o código fechado para modificação. Com o Factory Method, adicionar um canal é
+só criar uma subclasse nova.
 
 ---
 

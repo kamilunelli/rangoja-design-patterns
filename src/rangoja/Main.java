@@ -6,6 +6,10 @@ import rangoja.dominio.CalculadoraTaxaServico;
 import rangoja.dominio.ItemCardapio;
 import rangoja.dominio.Pedido;
 import rangoja.dominio.Restaurante;
+import rangoja.canal.CriadorPedido;
+import rangoja.canal.CriadorPedidoApp;
+import rangoja.canal.CriadorPedidoBalcao;
+import rangoja.canal.CriadorPedidoTelefone;
 
 import java.math.BigDecimal;
 
@@ -38,7 +42,9 @@ public class Main {
 
         // RF02 — criar pedido com um ou mais itens e calcular o subtotal
         GeradorIdPedido gerador = GeradorIdPedido.getInstance();
-        Pedido pedido = new Pedido(gerador.proximoId());
+        // RF04 — o pedido agora nasce de um criador de canal (Factory Method)
+        CriadorPedido criador = new CriadorPedidoApp();
+        Pedido pedido = criador.criarPedido(gerador.proximoId());
         for (ItemCardapio item : restaurante.getCardapio()) {
             pedido.adicionarItem(item);
         }
@@ -58,5 +64,22 @@ public class Main {
         CalculadoraTaxaServico calculadora = new CalculadoraTaxaServico(config);
         BigDecimal taxa = calculadora.calcular(pedido.calcularSubtotal());
         System.out.println("Taxa de serviço (" + config.taxaServicoPercentual() + "%): R$ " + taxa);
+
+        // RF04 — demonstração dos três canais (Factory Method em ação)
+        System.out.println();
+        System.out.println("=== Factory Method (canais) ===");
+        CriadorPedido[] canais = {
+                new CriadorPedidoApp(),
+                new CriadorPedidoBalcao(),
+                new CriadorPedidoTelefone()
+        };
+        for (CriadorPedido c : canais) {
+            Pedido p = c.criarPedido(gerador.proximoId());
+            System.out.println(p.getId()
+                    + " | canal " + p.getCanal()
+                    + " | entrega: " + (p.temEntrega() ? "sim" : "não")
+                    + " | taxa atendimento: R$ " + p.getTaxaAtendimento());
+        }
+
     }
 }
