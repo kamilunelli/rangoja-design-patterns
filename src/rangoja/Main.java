@@ -1,5 +1,8 @@
 package rangoja;
 
+import rangoja.config.ConfiguracaoPlataforma;
+import rangoja.config.GeradorIdPedido;
+import rangoja.dominio.CalculadoraTaxaServico;
 import rangoja.dominio.ItemCardapio;
 import rangoja.dominio.Pedido;
 import rangoja.dominio.Restaurante;
@@ -34,7 +37,8 @@ public class Main {
         }
 
         // RF02 — criar pedido com um ou mais itens e calcular o subtotal
-        Pedido pedido = new Pedido();
+        GeradorIdPedido gerador = GeradorIdPedido.getInstance();
+        Pedido pedido = new Pedido(gerador.proximoId());
         for (ItemCardapio item : restaurante.getCardapio()) {
             pedido.adicionarItem(item);
         }
@@ -42,5 +46,17 @@ public class Main {
         System.out.println();
         System.out.println("Pedido com " + pedido.getItens().size() + " item(ns)");
         System.out.println("Subtotal: R$ " + pedido.calcularSubtotal());
+
+        //RF03 - Singleton
+        System.out.println();
+        System.out.println("=== Singleton ===");
+        ConfiguracaoPlataforma config = ConfiguracaoPlataforma.getInstance();
+        System.out.println("Mesma configuração? " + (config == ConfiguracaoPlataforma.getInstance()));
+        System.out.println("Próximo ID: " + gerador.proximoId());
+
+        //a configuracao eh entregue a calculadora
+        CalculadoraTaxaServico calculadora = new CalculadoraTaxaServico(config);
+        BigDecimal taxa = calculadora.calcular(pedido.calcularSubtotal());
+        System.out.println("Taxa de serviço (" + config.taxaServicoPercentual() + "%): R$ " + taxa);
     }
 }

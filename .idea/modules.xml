@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/rangoja.iml" filepath="$PROJECT_DIR$/.idea/rangoja.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/rangoja-design-patterns.iml" filepath="$PROJECT_DIR$/.idea/rangoja-design-patterns.iml" />
     </modules>
   </component>
 </project>

@@ -12,7 +12,16 @@ import java.util.List;
  * (Factory Method — RF04) e pagamento (Abstract Factory — RF05) entram depois.</p>
  */
 public class Pedido {
+    private final String id;
     private final List<ItemCardapio> itens = new ArrayList<>();
+
+    public Pedido(String id) {
+        this.id = id;
+    }
+
+    public String getId() {
+        return id;
+    }
 
     public void adicionarItem(ItemCardapio item) {
         itens.add(item);
