@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 public class CriadorPedidoApp extends CriadorPedido {
 
     @Override
-    public Pedido criarPedido(String id) {
+    protected Pedido criarPedido(String id) {
         // App: tem entrega, sem taxa de atendimento.
         return new Pedido(id, "APP", true, BigDecimal.ZERO);
     }

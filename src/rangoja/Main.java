@@ -44,10 +44,7 @@ public class Main {
         GeradorIdPedido gerador = GeradorIdPedido.getInstance();
         // RF04 — o pedido agora nasce de um criador de canal (Factory Method)
         CriadorPedido criador = new CriadorPedidoApp();
-        Pedido pedido = criador.criarPedido(gerador.proximoId());
-        for (ItemCardapio item : restaurante.getCardapio()) {
-            pedido.adicionarItem(item);
-        }
+        Pedido pedido = criador.abrirPedido(gerador.proximoId(), restaurante.getCardapio());
 
         System.out.println();
         System.out.println("Pedido com " + pedido.getItens().size() + " item(ns)");
@@ -74,7 +71,7 @@ public class Main {
                 new CriadorPedidoTelefone()
         };
         for (CriadorPedido c : canais) {
-            Pedido p = c.criarPedido(gerador.proximoId());
+            Pedido p = c.abrirPedido(gerador.proximoId(), restaurante.getCardapio());
             System.out.println(p.getId()
                     + " | canal " + p.getCanal()
                     + " | entrega: " + (p.temEntrega() ? "sim" : "não")
