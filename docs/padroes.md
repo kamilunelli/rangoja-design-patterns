@@ -150,18 +150,186 @@ só criar uma subclasse nova.
 
 ## Abstract Factory (RF05)
 
-**Problema.** <!-- preencher -->
+**Problema.** O pagamento pode ser feito por **provedores diferentes** (PagFácil,
+Banco do Vale). Cada provedor fornece **três peças que precisam combinar entre si**:
+um processador de pagamento, um gerador de comprovante e um validador antifraude.
+Não faz sentido usar o processador de um provedor com o comprovante de outro. O
+Abstract Factory garante que, ao escolher um provedor, todas as peças criadas são
+da **mesma família** (compatíveis).
 
 **Classes participantes.**
-- <!-- ex.: `src/rangoja/pagamento/PagFacilFactory.java` -->
+- Produtos abstratos (interfaces):
+  - `src/rangoja/pagamento/ProcessadorPagamento.java`
+  - `src/rangoja/pagamento/GeradorComprovante.java`
+  - `src/rangoja/pagamento/ValidadorAntifraude.java`
+- Fábrica abstrata: `src/rangoja/pagamento/ProvedorPagamento.java` (declara os
+  três métodos `criarProcessador()`, `criarComprovante()`, `criarAntifraude()`).
+- Fábricas concretas (uma por família):
+  - `src/rangoja/pagamento/PagFacilFactory.java`
+  - `src/rangoja/pagamento/BancoDoValeFactory.java`
+- Produtos concretos:
+  - Família PagFácil: `ProcessadorPagFacil`, `ComprovantePagFacil`, `AntifraudePagFacil`.
+  - Família Banco do Vale: `ProcessadorBancoDoVale`, `ComprovanteBancoDoVale`, `AntifraudeBancoDoVale`.
+
+A escolha da fábrica concreta fica em **um só lugar** (no `Main`). Depois disso, o
+resto do código só conversa com as interfaces — trocar de provedor é trocar a fábrica.
 
 **Diagrama.**
-<!-- preencher -->
 
-**Alternativa descartada.** <!-- preencher -->
+```mermaid
+classDiagram
+    class ProvedorPagamento {
+        <<interface>>
+        +criarProcessador() ProcessadorPagamento
+        +criarComprovante() GeradorComprovante
+        +criarAntifraude() ValidadorAntifraude
+    }
+    class ProcessadorPagamento {
+        <<interface>>
+        +processar(BigDecimal valor)
+    }
+    class GeradorComprovante {
+        <<interface>>
+        +gerar(String idPedido, BigDecimal valor) String
+    }
+    class ValidadorAntifraude {
+        <<interface>>
+        +aprovar(BigDecimal valor) boolean
+    }
+
+    ProvedorPagamento <|.. PagFacilFactory
+    ProvedorPagamento <|.. BancoDoValeFactory
+
+    ProcessadorPagamento <|.. ProcessadorPagFacil
+    ProcessadorPagamento <|.. ProcessadorBancoDoVale
+    GeradorComprovante <|.. ComprovantePagFacil
+    GeradorComprovante <|.. ComprovanteBancoDoVale
+    ValidadorAntifraude <|.. AntifraudePagFacil
+    ValidadorAntifraude <|.. AntifraudeBancoDoVale
+
+    PagFacilFactory ..> ProcessadorPagFacil : cria
+    PagFacilFactory ..> ComprovantePagFacil : cria
+    PagFacilFactory ..> AntifraudePagFacil : cria
+    BancoDoValeFactory ..> ProcessadorBancoDoVale : cria
+    BancoDoValeFactory ..> ComprovanteBancoDoVale : cria
+    BancoDoValeFactory ..> AntifraudeBancoDoVale : cria
+```
+
+**Diferença para o Factory Method.** O Factory Method (RF04) cria **um** produto
+(o `Pedido`) e a decisão vem por **herança** (uma subclasse por canal). O Abstract
+Factory cria **vários produtos que combinam** (processador + comprovante + antifraude)
+e a decisão vem de um **objeto fábrica** (uma fábrica por provedor).
+
+**Custo do padrão.** Adicionar uma **família nova** (ex.: um provedor "PixJá") é
+barato: basta uma fábrica nova + seus três produtos, sem tocar no código existente.
+Já adicionar um **produto novo** à família (ex.: um "notificador") é caro: obriga a
+alterar a interface da fábrica e **todas** as fábricas concretas.
+
+**Alternativa descartada.** Criar as peças soltas com `new` espalhado pelo código
+(ex.: o `Main` instanciando `new ProcessadorPagFacil()` e `new ComprovanteBancoDoVale()`
+diretamente). Foi descartada porque nada garantiria que as peças fossem do **mesmo
+provedor** — seria fácil misturar famílias por engano — e porque trocar de provedor
+exigiria mexer em vários pontos do código, em vez de trocar uma única fábrica.
 
 ---
 
 ## Diagrama de classes geral
 
-<!-- preencher -->
+Visão geral do núcleo do RangoJá, agrupada por pacote. O `Main` é o único ponto que
+escolhe as classes concretas (o criador de canal e a fábrica de pagamento); o resto
+do código depende apenas de interfaces e classes abstratas.
+
+```mermaid
+classDiagram
+    direction LR
+
+    namespace dominio {
+        class Restaurante {
+            -nome String
+            +adicionarItem(ItemCardapio)
+            +getCardapio() List~ItemCardapio~
+        }
+        class ItemCardapio {
+            -nome String
+            -preco BigDecimal
+            -categoria String
+            -tempoPreparoMinutos int
+        }
+        class Pedido {
+            -id String
+            -canal String
+            -temEntrega boolean
+            -taxaAtendimento BigDecimal
+            +calcularSubtotal() BigDecimal
+        }
+        class CalculadoraTaxaServico {
+            +calcular(BigDecimal) BigDecimal
+        }
+    }
+
+    namespace config {
+        class Configuracao {
+            <<interface>>
+            +taxaServicoPercentual() BigDecimal
+            +raioMaximoEntregaKm() double
+        }
+        class ConfiguracaoPlataforma {
+            +getInstance()$ ConfiguracaoPlataforma
+        }
+        class GeradorIdPedido {
+            +getInstance()$ GeradorIdPedido
+            +proximoId() String
+        }
+    }
+
+    namespace canal {
+        class CriadorPedido {
+            <<abstract>>
+            +abrirPedido(String, List) Pedido
+            #criarPedido(String)* Pedido
+        }
+        class CriadorPedidoApp
+        class CriadorPedidoBalcao
+        class CriadorPedidoTelefone
+    }
+
+    namespace pagamento {
+        class ProvedorPagamento {
+            <<interface>>
+            +criarProcessador() ProcessadorPagamento
+            +criarComprovante() GeradorComprovante
+            +criarAntifraude() ValidadorAntifraude
+        }
+        class ProcessadorPagamento {
+            <<interface>>
+        }
+        class GeradorComprovante {
+            <<interface>>
+        }
+        class ValidadorAntifraude {
+            <<interface>>
+        }
+        class PagFacilFactory
+        class BancoDoValeFactory
+    }
+
+    Restaurante o-- ItemCardapio
+    Pedido o-- ItemCardapio
+    CalculadoraTaxaServico --> Configuracao : usa
+    Configuracao <|.. ConfiguracaoPlataforma
+
+    CriadorPedido <|-- CriadorPedidoApp
+    CriadorPedido <|-- CriadorPedidoBalcao
+    CriadorPedido <|-- CriadorPedidoTelefone
+    CriadorPedido ..> Pedido : cria
+
+    ProvedorPagamento <|.. PagFacilFactory
+    ProvedorPagamento <|.. BancoDoValeFactory
+    ProvedorPagamento ..> ProcessadorPagamento : cria
+    ProvedorPagamento ..> GeradorComprovante : cria
+    ProvedorPagamento ..> ValidadorAntifraude : cria
+```
+
+> Para não poluir, as fábricas de pagamento mostram só a relação com as interfaces
+> de produto; os seis produtos concretos (um processador, um comprovante e um
+> antifraude por provedor) estão detalhados no diagrama da seção **Abstract Factory**.

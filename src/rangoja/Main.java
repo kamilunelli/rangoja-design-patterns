@@ -10,17 +10,15 @@ import rangoja.canal.CriadorPedido;
 import rangoja.canal.CriadorPedidoApp;
 import rangoja.canal.CriadorPedidoBalcao;
 import rangoja.canal.CriadorPedidoTelefone;
+import rangoja.pagamento.BancoDoValeFactory;
+import rangoja.pagamento.GeradorComprovante;
+import rangoja.pagamento.PagFacilFactory;
+import rangoja.pagamento.ProcessadorPagamento;
+import rangoja.pagamento.ProvedorPagamento;
+import rangoja.pagamento.ValidadorAntifraude;
 
 import java.math.BigDecimal;
 
-/**
- * Ponto de entrada da aplicação de console do RangoJá.
- *
- * <p>Por enquanto exercita apenas o básico (RF01 e RF02): cadastrar um
- * restaurante com itens de cardápio e montar um pedido calculando o subtotal.
- * À medida que os padrões forem implementados, este {@code main} vai crescer
- * para demonstrar Singleton (RF03), Factory Method (RF04) e Abstract Factory (RF05).</p>
- */
 public class Main {
     public static void main(String[] args) {
         // RF01 — cadastrar restaurante e itens de cardápio
@@ -78,5 +76,29 @@ public class Main {
                     + " | taxa atendimento: R$ " + p.getTaxaAtendimento());
         }
 
+        // RF05 - Abstract Factory (pagamento)
+        System.out.println();
+        System.out.println("=== Abstract Factory (pagamento) ===");
+
+        BigDecimal valorPago = pedido.calcularSubtotal()
+                .add(taxa)
+                .add(pedido.getTaxaAtendimento());
+
+        ProvedorPagamento[] provedores = {
+                new PagFacilFactory(),
+                new BancoDoValeFactory()
+        };
+        for (ProvedorPagamento provedor : provedores) {
+            ProcessadorPagamento processador = provedor.criarProcessador();
+            GeradorComprovante comprovante = provedor.criarComprovante();
+            ValidadorAntifraude antifraude = provedor.criarAntifraude();
+
+            if (antifraude.aprovar(valorPago)) {
+                processador.processar(valorPago);
+                System.out.println(comprovante.gerar(pedido.getId(), valorPago));
+            } else {
+                System.out.println("Pagamento recusado pelo antifraude (R$ " + valorPago + ")");
+            }
+        }
     }
 }
