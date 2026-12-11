@@ -43,7 +43,9 @@ Documentação dos padrões: [`docs/padroes.md`](docs/padroes.md).
 
 ## Declaração de uso de IA
 
-<!-- Regra da disciplina: descrever o que foi feito com ajuda de IA. -->
-Parte do projeto contou com apoio de IA (ex.: Claude) para <!-- preencher: o quê
-e como -->. Todo o código foi revisado e compreendido pelo grupo, de forma que
-qualquer integrante consegue explicar qualquer parte.
+Utilizamos a IA para agilizar o processo de desenvolvimento, onde nós apenas
+recebíamos o caminho dado por ela e nós mesmos preenchíamos os arquivos de código.
+Fizemos tudo em partes e com calma para entender cada processo de cada padrão de
+projeto, e dividimos isso nos commits. A IA que utilizamos foi o Claude Code.
+Utilizamos a função /code-review para o Claude dar uma última analisada antes de
+subir o código totalmente.
